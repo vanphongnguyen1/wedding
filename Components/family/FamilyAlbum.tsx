@@ -7,7 +7,7 @@ import { JustifiedRows } from "@/Components/common/JustifiedRows";
 import { LivePhoto } from "@/Components/family/LivePhoto";
 import { MediaViewer } from "@/Components/family/MediaViewer";
 import { PHOTO_TRANSITION_NAME, usePhotoTransition } from "@/hooks/usePhotoTransition";
-import { type FamilyItem, formatDuration, groupByMonth } from "@/lib/family-media";
+import { type FamilyItem, formatDuration } from "@/lib/family-media";
 import { cn } from "@/lib/utils";
 
 const PAGE = 48;
@@ -33,7 +33,11 @@ export function FamilyAlbum({ items }: FamilyAlbumProps) {
   const sentinel = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => items.filter((i) => matches(filter, i)), [items, filter]);
-  const groups = useMemo(() => groupByMonth(filtered.slice(0, visible)), [filtered, visible]);
+  // Flat list — no section headings; each item keeps its index in `filtered` (slice starts at 0).
+  const shown = useMemo(
+    () => filtered.slice(0, visible).map((item, index) => ({ item, index })),
+    [filtered, visible],
+  );
   const counts = useMemo(
     () => ({
       all: items.length,
@@ -42,15 +46,6 @@ export function FamilyAlbum({ items }: FamilyAlbumProps) {
     }),
     [items],
   );
-  // First index of every year in the filtered list → year chips jump there
-  const years = useMemo(() => {
-    const firstIndex = new Map<string, number>();
-    filtered.forEach((i, n) => {
-      const y = i.date?.slice(0, 4);
-      if (y && !firstIndex.has(y)) firstIndex.set(y, n);
-    });
-    return [...firstIndex.entries()];
-  }, [filtered]);
 
   const hasMore = visible < filtered.length;
 
@@ -63,22 +58,6 @@ export function FamilyAlbum({ items }: FamilyAlbumProps) {
     io.observe(el);
     return () => io.disconnect();
   }, [hasMore, loadMore]);
-
-  // Year chip: scroll to the year's first month, rendering more items first if needed
-  const pendingYear = useRef<string | null>(null);
-  const scrollToYear = (year: string) => {
-    const el = document.querySelector(`[data-year="${year}"]`);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    return !!el;
-  };
-  const jumpToYear = (year: string, firstIndex: number) => {
-    if (scrollToYear(year)) return;
-    pendingYear.current = year;
-    setVisible((v) => Math.max(v, firstIndex + PAGE));
-  };
-  useEffect(() => {
-    if (pendingYear.current && scrollToYear(pendingYear.current)) pendingYear.current = null;
-  }, [groups]);
 
   const changeFilter = (f: Filter) => {
     setFilter(f);
@@ -150,41 +129,17 @@ export function FamilyAlbum({ items }: FamilyAlbumProps) {
               </button>
             ))}
           </div>
-          <div className="flex shrink-0 gap-1">
-            {years.map(([y, first]) => (
-              <button
-                key={y}
-                type="button"
-                onClick={() => jumpToYear(y, first)}
-                className="shrink-0 rounded-full border border-stone-200 px-3 py-1 text-sm text-stone-500 transition-colors hover:border-rose-300 hover:text-rose-500"
-              >
-                {y}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* Month groups */}
-      <div className="mx-auto max-w-7xl px-2 pb-10 sm:px-4">
-        {groups.map((g, n) => {
-          // Anchor for the year chips: first month of each year
-          const newYear = g.year && g.year !== groups[n - 1]?.year;
-          return (
-            <section key={g.key} data-year={newYear ? g.year : undefined} className="scroll-mt-32 pt-8">
-              <h2 className="sticky top-[110px] z-10 -mx-2 mb-3 flex items-baseline gap-3 bg-amber-50/90 px-2 py-2 backdrop-blur-sm sm:top-[114px]">
-                <span className="font-serif text-xl text-stone-800 sm:text-2xl">{g.label}</span>
-                <span className="text-xs text-stone-400">{g.items.length} khoảnh khắc</span>
-              </h2>
-              <JustifiedRows
-                items={g.items}
-                getKey={({ item }) => item.src}
-                getRatio={({ item }) => item.w / item.h}
-                renderItem={renderTile}
-              />
-            </section>
-          );
-        })}
+      {/* One continuous grid — no year / undated section headings */}
+      <div className="mx-auto max-w-7xl px-2 pb-10 pt-8 sm:px-4">
+        <JustifiedRows
+          items={shown}
+          getKey={({ item }) => item.src}
+          getRatio={({ item }) => item.w / item.h}
+          renderItem={renderTile}
+        />
 
         <div ref={sentinel} className="py-10 text-center text-xs uppercase tracking-widest text-stone-400">
           {hasMore ? <span className="animate-pulse">Đang tải thêm…</span> : `${filtered.length} khoảnh khắc`}

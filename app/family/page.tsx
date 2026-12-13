@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Heart } from "lucide-react";
+import { Heart, Images } from "lucide-react";
 import { PaperTexture } from "@/Components/common/PaperTexture";
 import { FamilyAlbum } from "@/Components/family/FamilyAlbum";
 import { FamilyGate } from "@/Components/family/FamilyGate";
+import { WeddingMusicPlayer } from "@/Components/WeddingMusicPlayer";
 import { FAMILY_MEDIA } from "@/lib/family-media";
 
 export const metadata: Metadata = {
@@ -31,9 +32,23 @@ export default function FamilyPage() {
           {photoCount} ảnh · {videoCount} video
           {years.length > 0 && ` · ${years[0]} – ${years[years.length - 1]}`}
         </p>
+
+        <a
+          href="https://drive.google.com/drive/folders/1ss0RhnE9oQFWGVuORfMu428x1wkht7w4"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-rose-500 px-6 py-3 text-sm text-white shadow-sm transition-colors hover:bg-rose-600"
+        >
+          <Images className="h-4 w-4" />
+          Click Để Xem Thêm
+        </a>
       </header>
 
       <FamilyAlbum items={FAMILY_MEDIA} />
+
+      {/* Chỉ mount khi đã mở khóa (nhập đúng mật khẩu + "Vào xem") → cú click đó là
+          user-gesture hợp lệ nên nhạc tự phát kèm âm thanh ngay. */}
+      <WeddingMusicPlayer src="/music/ca-mot-doi-no-em.mp3" />
       </FamilyGate>
     </main>
   );

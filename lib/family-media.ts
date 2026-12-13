@@ -37,6 +37,27 @@ export function groupByMonth(items: FamilyItem[]): MonthGroup[] {
   return groups;
 }
 
+export interface YearGroup {
+  key: string;   // "2026" or "undated"
+  label: string; // "2026"
+  items: { item: FamilyItem; index: number }[];
+}
+
+/** Group (already date-sorted) items by year, keeping each item's index in the list. */
+export function groupByYear(items: FamilyItem[]): YearGroup[] {
+  const groups: YearGroup[] = [];
+  items.forEach((item, index) => {
+    const key = item.date ? item.date.slice(0, 4) : "undated";
+    let g = groups[groups.length - 1];
+    if (!g || g.key !== key) {
+      g = { key, label: key === "undated" ? "Chưa rõ ngày" : key, items: [] };
+      groups.push(g);
+    }
+    g.items.push({ item, index });
+  });
+  return groups;
+}
+
 export function formatDate(iso: string | null): string {
   if (!iso) return "";
   const [d] = iso.split("T");
